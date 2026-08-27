@@ -1,0 +1,41 @@
+# ========================
+# 1. 通用与系统临时文件
+# ========================
+.claude/
+.idea/
+.vscode/
+*.zip
+*.log
+.DS_Store
+
+# ========================
+# 2. Python / FastAPI (agent-service)
+# ========================
+**/__pycache__/
+*.py[cod]
+*$py.class
+**/.venv/
+**/venv/
+# 敏感配置（API Key 等，绝对不要传！）
+**/.env
+**/.env.local
+
+# ========================
+# 3. Java / Spring Boot (backend)
+# ========================
+**/target/
+*.class
+*.jar
+*.war
+.mvn/
+
+# ========================
+# 4. Vue3 / Node.js (frontend)
+# ========================
+**/node_modules/
+**/dist/
+**/dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
