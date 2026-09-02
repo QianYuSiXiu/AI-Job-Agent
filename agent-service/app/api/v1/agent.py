@@ -33,7 +33,13 @@ def run_workflow(payload: AgentWorkflowRequest):
     # ==========================================
     "retry_count": 0,
     "report_valid": False,
-    "error_message": ""
+    "error_message": "",
+    # ==========================================
+    # 四、Evaluator 评估数据初始化
+    # ==========================================
+    "evaluation_score": 0,
+    "evaluation_reason": "",
+    "missing_points": []
     }
 
     # 2. 触发LangGraph 工作图执行，运行LangGraph工作流

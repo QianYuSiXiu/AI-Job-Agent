@@ -4,7 +4,6 @@
 
 import json
 
-from click import prompt
 from langgraph.graph import StateGraph,START,END
 
 from app.agent.state import JobAgentState
@@ -12,6 +11,9 @@ from app.agent.tools import (search_tech_learnings_resources,report_tool_schema)
 from app.core.llm import llm_client
 from app.rag.vector_store import search_resume_context
 from app.agent.evaluator import evaluate_report_node
+
+# 阶段4-6：报告最大重试次数，防止 Evaluator 一直不合格导致无限循环 / Token 浪费
+MAX_RETRY = 2
 
 # ==========================================
 # 通用校验函数
@@ -167,13 +169,13 @@ def search_tools_router(state: JobAgentState):
 def evaluate_report_router(state):
     """
     Evaluator结果路由。
-    true: 报告通过，结束。  false:判断是否还有重试次数。
-    最大重试次数：3次
+    true: 报告通过，结束。
+    false: 判断是否还有重试次数（retry_count < MAX_RETRY）。
     """
     if state.get("report_valid"):
         return "success"
-    retry_count = state.get("retry_count",0)
-    if retry_count < 3:
+    retry_count = state.get("retry_count", 0)
+    if retry_count < MAX_RETRY:
         return "retry"
     return "fail"
 
@@ -199,12 +201,23 @@ def retry_report_node(state):
 def generate_report_node(state: JobAgentState):
     print("\n[📍 Node4] 正在汇总全局State生成报告...")
 
+    # 阶段4-6 自我修正：把上一轮 Evaluator 的失败原因回传给生成节点，
+    # 让第二次生成能针对性地修正，而不是无脑重试。
+    feedback = ""
+    if state.get("evaluation_reason"):
+        feedback = (
+            "\n\n【上一轮报告评估反馈】\n"
+            f"不合格原因：{state.get('evaluation_reason', '')}\n"
+            f"缺失要点：{state.get('missing_points', [])}\n"
+            "请针对以上问题重点修正，再重新生成报告。"
+        )
+
     prompt = f"""
     你是一名资深Java职业规划导师, 请根据以下信息生成候选人的技术提升报告。
 
     候选人缺失技能：{state['missing_skills']}
     简历相关经历：{state['retrieved_resume_chunks']}
-    技术学习建议：{state['tool_search_results']}
+    技术学习建议：{state['tool_search_results']}{feedback}
 
     要求：
     1. 必须结合候选人真实经历。
